@@ -1,0 +1,13 @@
+services:
+  wow-bis-api:
+    build: .
+    image: wow-bis-api:latest
+    container_name: wow-bis-api
+    ports:
+      - "3001:3001"
+    environment:
+      - BIS_DATA_ROOT=/app/data/wowhead/bis
+    volumes:
+      - ./data/wowhead/bis:/app/data/wowhead/bis:ro
+    restart: unless-stopped
+

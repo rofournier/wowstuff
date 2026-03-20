@@ -1,0 +1,7 @@
+.venv/
+.cursor/
+*.pyc
+*.pyo
+*.pyd
+
+data/wowhead/bis/
