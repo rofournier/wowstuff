@@ -1,108 +1,112 @@
-# wowstuff — Wowhead BIS API
+# WoW BIS API & Wowhead scraper
 
-API **FastAPI** + **SQLite** pour servir les builds BIS Wowhead (classes, specs, rôles, variants, items par slot).
+Stack : **FastAPI** + **SQLite** (données Wowhead BIS) + **Docker**.
 
 ## Prérequis
 
-- Python 3.12+
-- Dépendances : `pip install -r requirements-api.txt`
+- Python 3.12+ (venv recommandé)
+- Dépendances : `pip install -r requirements.txt -r requirements-api.txt`
+- Docker / Docker Compose (pour le déploiement conteneurisé)
 
-## Base de données
+## Données
 
-- Variable **`DATABASE_URL`** (défaut : `sqlite:///./data/bis.db`).
-- Schéma : **Alembic** (`alembic/upgrade head`).
+- Sortie scraper : `data/wowhead/bis/` (`index.json` + JSON par build)
+- Base SQLite : `data/bis.sqlite3` (générée par `scripts/import_json_to_sqlite.py`)
+
+Variables d’environnement :
+
+| Variable | Défaut | Rôle |
+|----------|--------|------|
+| `DATABASE_URL` | `sqlite:///data/bis.sqlite3` | URL SQLAlchemy (hors Docker : chemin relatif au répertoire de lancement) |
+| `BIS_DATA_ROOT` | `data/wowhead/bis` | Racine des JSON pour l’import |
+
+## Migrations
 
 ```bash
 alembic upgrade head
 ```
 
-## Import depuis les JSON (scraper)
-
-Les fichiers sous `data/wowhead/bis/` (`index.json` + un JSON par build) peuvent être importés une fois la migration appliquée :
+## Import JSON → SQLite
 
 ```bash
-export DATABASE_URL=sqlite:///./data/bis.db
-export BIS_DATA_ROOT=data/wowhead/bis   # optionnel, défaut ci-dessus
-python scripts/import_wowhead_bis.py
+python scripts/import_json_to_sqlite.py
 ```
 
-Réimport : idempotent (remplace variants/items pour chaque build).
-
-## Lancer l’API
+## API (locale)
 
 ```bash
-export DATABASE_URL=sqlite:///./data/bis.db
 uvicorn app.main:app --reload --port 3001
 ```
 
-- Santé : `GET /healthz`
-- OpenAPI : `GET /openapi.json` (derrière Nginx, préfixer avec `/bis-api` si configuré)
+### Endpoints
 
-### Routes principales (`/api/v1`)
+Préfixe applicatif : `/api/v1`.
 
-| Méthode | Chemin |
-|--------|--------|
-| GET | `/builds` — index global |
-| GET | `/builds/{class}` — builds pour une classe (`death-knight`, …) |
-| GET | `/builds/{class}/{spec}` — index des rôles pour ce spec |
-| GET | `/builds/{class}/{spec}/{role}` — payload complet (équivalent ancien JSON) |
-| GET | `.../{role}/variants` |
-| GET | `.../{role}/variants/{variant_id}/slots` |
-| GET | `.../{role}/variants/{variant_id}/slots/{slot_name}` |
-| GET | `.../{role}/variants/{variant_id}/items/{item_id}` |
+| Méthode | Chemin | Description |
+|---------|--------|-------------|
+| GET | `/api/v1/builds` | Liste de tous les builds (résumé) |
+| GET | `/api/v1/builds/{class_slug}` | Builds d’une classe (ex. `death-knight`, `mage`) |
+| GET | `/api/v1/builds/{class_slug}/{spec_slug}` | Si un seul rôle pour cette spé : détail complet (variants + items). Sinon : liste des rôles sans items (utiliser la route suivante) |
+| GET | `/api/v1/builds/{class_slug}/{spec_slug}/{role}` | Détail complet (`dps`, `tank`, `healer`) |
+| GET | `/docs` | Swagger UI (URL OpenAPI publique derrière Nginx : voir ci-dessous) |
+| GET | `/healthz` | Santé |
 
-Les slugs d’URL acceptent **kebab-case** ou **snake_case** (`death_knight` → `death-knight`).
+Les slugs utilisent des **tirets** (`death-knight`). Le rôle dans l’URL est `healer` (comme dans les données Wowhead) ; `heal` est accepté en alias et normalisé vers `healer`.
 
-## Docker
-
-Voir [`docker-compose.yml`](docker-compose.yml) : volume `./data` monté sur `/app/data` pour persister `bis.db`. Au démarrage du conteneur, **`alembic upgrade head`** est déjà exécuté (voir [`Dockerfile`](Dockerfile)).
-
-### Tout lancer sur le VPS (scrape + base + API)
-
-Prérequis système (Ubuntu/Debian) :
+## Déploiement une commande (VPS / local)
 
 ```bash
-sudo apt update && sudo apt install -y python3-venv python3-pip
-# si `python3 -m venv` échoue encore : sudo apt install -y python3.13-venv
+./scripts/deploy.sh
 ```
 
-Depuis la racine du dépôt cloné sur le serveur :
+Enchaîne : `docker compose down` → scrape `--all-classes` → sauvegarde `bis.sqlite3` → `alembic upgrade head` → import → `docker compose build --no-cache` → `up --force-recreate`.
+
+Pour **ne pas** re-scraper : lance manuellement migrations + import puis `docker compose up -d --build`.
+
+### Docker
 
 ```bash
-chmod +x scripts/vps_full_setup.sh
-./scripts/vps_full_setup.sh
+docker compose up -d --build
 ```
 
-- Crée `.venv`, installe `requirements.txt` + `requirements-api.txt`
-- Scrape **toutes** les classes Wowhead vers `data/wowhead/bis/`
-- Rebuild l’image, importe dans `data/bis.db`, `docker compose up -d`
+Le volume `./data:/app/data` monte la SQLite et les JSON. L’entrée conteneur exécute `alembic upgrade head` puis **uvicorn**.
 
-Réimport sans rescraper (JSON déjà là) :
+## Nginx (préfixe public `/bis-api/`)
+
+Conserver un bloc du type :
+
+```nginx
+location /bis-api/ {
+    proxy_pass http://127.0.0.1:3001/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Prefix /bis-api;
+}
+```
+
+**Important** : slash final sur `proxy_pass` pour que `/bis-api/` soit retiré avant l’upstream.
+
+### URLs publiques (exemple `https://votre-domaine`)
+
+Remplacez le host par le vôtre.
+
+| Ressource | URL |
+|-----------|-----|
+| Liste des builds | `https://<host>/bis-api/api/v1/builds` |
+| Builds d’une classe | `https://<host>/bis-api/api/v1/builds/mage` |
+| Spé (1 rôle ou liste) | `https://<host>/bis-api/api/v1/builds/priest/holy` |
+| Détail par rôle | `https://<host>/bis-api/api/v1/builds/death-knight/frost/dps` |
+| Swagger | `https://<host>/bis-api/docs` |
+| OpenAPI JSON | `https://<host>/bis-api/openapi.json` |
+| Health | `https://<host>/bis-api/healthz` |
+
+## Scraper Wowhead (hors Docker)
 
 ```bash
-SKIP_SCRAPE=1 ./scripts/vps_full_setup.sh
+python -m scrapers.wowhead.bis.scrape_wowhead_bis --all-classes --out-dir data/wowhead/bis
 ```
 
-Sans paquet `python3-venv` (pip utilisateur uniquement) :
-
-```bash
-rm -rf .venv   # si une création de venv a échoué avant
-USE_SYSTEM_PYTHON=1 ./scripts/vps_full_setup.sh
-```
-
-Si le scrape échoue avec **`Permission denied`** sur `data/wowhead/bis/...` : le volume `./data` a souvent été rempli par Docker en **root**. Corriger une fois :
-
-```bash
-sudo chown -R "$USER:$USER" data
-```
-
-### Import manuel seulement
-
-Le script d’import lance **`alembic upgrade head`** avant d’importer (nécessaire avec `docker compose run`, qui n’exécute pas le `CMD` du Dockerfile). Tu peux **relancer uniquement l’import** après une erreur, sans rescraper :
-
-```bash
-docker compose run --rm -e BIS_DATA_ROOT=/app/data/wowhead/bis wow-bis-api python scripts/import_wowhead_bis.py
-docker compose up -d
-```
-
-Pour sauter les migrations (déjà appliquées) : `--skip-migrations`.
+Voir aussi `scrapers/wowhead/bis/README.md`.

@@ -1,202 +1,161 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List
+import json
+from typing import List, Union
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
 
+from ...db.models import Build, Role, Spec, WowClass
 from ...db.session import get_db
-from ...repositories.bis import BisRepository, class_spec_role_legacy
-from ..schemas import (
-    BuildIndexEntry,
-    BuildPayload,
-    RoleIndexEntry,
-    VariantSummary,
+from ...services.bis_payload import (
+    build_payload_from_orm,
+    build_summary_from_orm,
+    eager_build_options,
+    normalize_role_param,
+    normalize_slug,
 )
+from ..schemas import BuildPayload, BuildSummary, SpecDisambiguation, SpecRoleOption
 
 router = APIRouter(prefix="/api/v1", tags=["builds"])
 
 
-def _repo(db: Session = Depends(get_db)) -> BisRepository:
-    return BisRepository(db)
+def _load_build_full(session: Session, build_id: int) -> Build | None:
+    q = (
+        select(Build)
+        .where(Build.id == build_id)
+        .options(*eager_build_options())
+    )
+    return session.execute(q).scalar_one_or_none()
 
 
-@router.get("/builds", response_model=List[BuildIndexEntry])
-def list_builds(repo: BisRepository = Depends(_repo)) -> List[Dict[str, Any]]:
-    rows: List[Dict[str, Any]] = []
-    for wc, spec, role, b in repo.list_all_index_rows():
-        rows.append(
-            {
-                "class_slug": wc.slug,
-                "spec_slug": spec.slug,
-                "spec_label": spec.label,
-                "role": role.slug,
-                "class_spec_role": class_spec_role_legacy(wc, spec, role),
-                "guide_url": b.guide_url,
-                "bis_gear_url": b.bis_gear_url,
-            }
+@router.get("/builds", response_model=List[BuildSummary])
+def list_all_builds(session: Session = Depends(get_db)) -> List[BuildSummary]:
+    q = (
+        select(Build)
+        .join(Spec)
+        .join(WowClass)
+        .join(Role)
+        .options(
+            selectinload(Build.spec).selectinload(Spec.wow_class),
+            selectinload(Build.role),
         )
-    return rows
+        .order_by(WowClass.slug, Spec.slug, Role.code)
+    )
+    rows = session.execute(q).scalars().all()
+    return [build_summary_from_orm(b) for b in rows]
 
 
-@router.get("/builds/{class_slug}", response_model=List[BuildIndexEntry])
-def list_builds_for_class(class_slug: str, repo: BisRepository = Depends(_repo)) -> List[Dict[str, Any]]:
-    rows: List[Dict[str, Any]] = []
-    for spec, role, b in repo.list_by_class(class_slug):
-        wc = spec.wow_class
-        rows.append(
-            {
-                "class_slug": wc.slug,
-                "spec_slug": spec.slug,
-                "spec_label": spec.label,
-                "role": role.slug,
-                "class_spec_role": class_spec_role_legacy(wc, spec, role),
-                "guide_url": b.guide_url,
-                "bis_gear_url": b.bis_gear_url,
-            }
+@router.get("/builds/{class_slug}", response_model=List[BuildSummary])
+def list_builds_for_class(class_slug: str, session: Session = Depends(get_db)) -> List[BuildSummary]:
+    cs = normalize_slug(class_slug)
+    q = (
+        select(Build)
+        .join(Spec)
+        .join(WowClass)
+        .join(Role)
+        .where(WowClass.slug == cs)
+        .options(
+            selectinload(Build.spec).selectinload(Spec.wow_class),
+            selectinload(Build.role),
         )
+        .order_by(Spec.slug, Role.code)
+    )
+    rows = session.execute(q).scalars().all()
     if not rows:
         raise HTTPException(status_code=404, detail=f"Unknown class: {class_slug}")
-    return rows
+    return [build_summary_from_orm(b) for b in rows]
 
 
-@router.get("/builds/{class_slug}/{spec_slug}", response_model=List[RoleIndexEntry])
-def list_roles_for_spec(
-    class_slug: str, spec_slug: str, repo: BisRepository = Depends(_repo)
-) -> List[Dict[str, Any]]:
-    out: List[Dict[str, Any]] = []
-    for role, b in repo.list_roles_for_spec(class_slug, spec_slug):
-        spec = b.spec
-        wc = spec.wow_class
-        retrieved = b.retrieved_at.isoformat() if b.retrieved_at else None
-        out.append(
-            {
-                "role": role.slug,
-                "class_spec_role": class_spec_role_legacy(wc, spec, role),
-                "guide_url": b.guide_url,
-                "bis_gear_url": b.bis_gear_url,
-                "retrieved_at": retrieved,
-            }
-        )
-    if not out:
-        raise HTTPException(status_code=404, detail=f"Unknown class/spec: {class_slug}/{spec_slug}")
-    return out
-
-
-@router.get("/builds/{class_slug}/{spec_slug}/{role_slug}", response_model=BuildPayload)
-def get_build(
+@router.get(
+    "/builds/{class_slug}/{spec_slug}",
+    response_model=Union[BuildPayload, SpecDisambiguation],
+)
+def get_builds_for_spec(
     class_slug: str,
     spec_slug: str,
-    role_slug: str,
-    repo: BisRepository = Depends(_repo),
-) -> Dict[str, Any]:
-    b = repo.get_build_by_slugs(class_slug, spec_slug, role_slug)
-    if b is None:
+    session: Session = Depends(get_db),
+) -> Union[BuildPayload, SpecDisambiguation]:
+    cs = normalize_slug(class_slug)
+    ss = normalize_slug(spec_slug)
+
+    q = (
+        select(Build)
+        .join(Spec)
+        .join(WowClass)
+        .where(WowClass.slug == cs, Spec.slug == ss)
+        .options(
+            selectinload(Build.spec).selectinload(Spec.wow_class),
+            selectinload(Build.role),
+        )
+    )
+    builds = list(session.execute(q).scalars().all())
+    if not builds:
         raise HTTPException(
             status_code=404,
-            detail=f"Unknown build: {class_slug}/{spec_slug}/{role_slug}",
+            detail=f"Unknown class/spec: {class_slug}/{spec_slug}",
         )
-    return repo.build_payload(b)
 
+    if len(builds) == 1:
+        b = _load_build_full(session, builds[0].id)
+        if not b:
+            raise HTTPException(status_code=404, detail="Build not found")
+        return build_payload_from_orm(b)
 
-@router.get("/builds/{class_slug}/{spec_slug}/{role_slug}/variants")
-def list_variants(
-    class_slug: str,
-    spec_slug: str,
-    role_slug: str,
-    repo: BisRepository = Depends(_repo),
-) -> Dict[str, Any]:
-    b = repo.get_build_by_slugs(class_slug, spec_slug, role_slug)
-    if b is None:
-        raise HTTPException(status_code=404, detail="Build not found")
-    variants = sorted(b.bis_variants, key=lambda x: x.sort_order)
-    return {
-        "variants": [
-            VariantSummary(id=v.id, sort_order=v.sort_order, variant_name=v.variant_name).model_dump()
-            for v in variants
-        ]
-    }
-
-
-@router.get("/builds/{class_slug}/{spec_slug}/{role_slug}/variants/{variant_id}/slots")
-def list_slots(
-    class_slug: str,
-    spec_slug: str,
-    role_slug: str,
-    variant_id: int,
-    repo: BisRepository = Depends(_repo),
-) -> Dict[str, Any]:
-    b = repo.get_build_by_slugs(class_slug, spec_slug, role_slug)
-    if b is None:
-        raise HTTPException(status_code=404, detail="Build not found")
-    v = repo.get_variant(b, variant_id)
-    if v is None:
-        raise HTTPException(status_code=404, detail="variant_id not found")
-    slots = {bi.slot_name for bi in v.bis_items}
-    return {"slots": sorted(slots)}
-
-
-@router.get("/builds/{class_slug}/{spec_slug}/{role_slug}/variants/{variant_id}/slots/{slot_name}")
-def get_slot_items(
-    class_slug: str,
-    spec_slug: str,
-    role_slug: str,
-    variant_id: int,
-    slot_name: str,
-    repo: BisRepository = Depends(_repo),
-) -> Dict[str, Any]:
-    b = repo.get_build_by_slugs(class_slug, spec_slug, role_slug)
-    if b is None:
-        raise HTTPException(status_code=404, detail="Build not found")
-    v = repo.get_variant(b, variant_id)
-    if v is None:
-        raise HTTPException(status_code=404, detail="variant_id not found")
-    items = [bi for bi in v.bis_items if bi.slot_name == slot_name]
-    if not items:
-        raise HTTPException(status_code=404, detail=f"Unknown slot: {slot_name}")
-    return {
-        "slot_name": slot_name,
-        "items": [
-            {
-                "item_name": it.item_name,
-                "source": it.source,
-                "item_url": it.item_url,
-                "item_id": it.item_id,
-                "item_image_url": it.item_image_url,
-            }
-            for it in items
-        ],
-    }
-
-
-@router.get("/builds/{class_slug}/{spec_slug}/{role_slug}/variants/{variant_id}/items/{item_id}")
-def get_item_occurrences(
-    class_slug: str,
-    spec_slug: str,
-    role_slug: str,
-    variant_id: int,
-    item_id: int,
-    repo: BisRepository = Depends(_repo),
-) -> Dict[str, Any]:
-    b = repo.get_build_by_slugs(class_slug, spec_slug, role_slug)
-    if b is None:
-        raise HTTPException(status_code=404, detail="Build not found")
-    v = repo.get_variant(b, variant_id)
-    if v is None:
-        raise HTTPException(status_code=404, detail="variant_id not found")
-    occurrences: List[Dict[str, Any]] = []
-    for bi in v.bis_items:
-        if bi.item_id == item_id:
-            occurrences.append(
-                {
-                    "slot_name": bi.slot_name,
-                    "item": {
-                        "item_name": bi.item_name,
-                        "source": bi.source,
-                        "item_url": bi.item_url,
-                        "item_id": bi.item_id,
-                        "item_image_url": bi.item_image_url,
-                    },
-                }
+    roles_opts: List[SpecRoleOption] = []
+    spec_label = builds[0].spec.label
+    for b in sorted(builds, key=lambda x: x.role.code):
+        title = None
+        if b.guide_metadata_json:
+            try:
+                meta = json.loads(b.guide_metadata_json)
+                title = meta.get("title")
+            except Exception:
+                pass
+        roles_opts.append(
+            SpecRoleOption(
+                role=b.role.code,
+                class_spec_role=b.class_spec_role,
+                guide_url=b.guide_url,
+                bis_gear_url=b.bis_gear_url,
+                title=title,
             )
-    return {"item_id": item_id, "occurrences": occurrences}
+        )
+    return SpecDisambiguation(
+        class_slug=cs,
+        spec_slug=ss,
+        spec_label=spec_label,
+        roles=roles_opts,
+    )
+
+
+@router.get("/builds/{class_slug}/{spec_slug}/{role}", response_model=BuildPayload)
+def get_build_detail(
+    class_slug: str,
+    spec_slug: str,
+    role: str,
+    session: Session = Depends(get_db),
+) -> BuildPayload:
+    cs = normalize_slug(class_slug)
+    ss = normalize_slug(spec_slug)
+    rc = normalize_role_param(role)
+
+    q = (
+        select(Build)
+        .join(Spec)
+        .join(WowClass)
+        .join(Role)
+        .where(WowClass.slug == cs, Spec.slug == ss, Role.code == rc)
+    )
+    build_row = session.execute(q).scalar_one_or_none()
+    if not build_row:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No build for {class_slug}/{spec_slug}/{role}",
+        )
+
+    b = _load_build_full(session, build_row.id)
+    if not b:
+        raise HTTPException(status_code=404, detail="Build not found")
+    return build_payload_from_orm(b)

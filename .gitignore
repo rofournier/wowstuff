@@ -5,4 +5,5 @@
 *.pyd
 
 data/wowhead/bis/
-data/bis.db
+data/bis.sqlite3
+data/bis.sqlite3.bak.*

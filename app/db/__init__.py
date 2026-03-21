@@ -1,5 +1,6 @@
 from __future__ import annotations
 
-from .session import SessionLocal, engine, get_db
+from .base import Base
+from .session import get_db, get_engine, session_scope
 
-__all__ = ["SessionLocal", "engine", "get_db"]
+__all__ = ["Base", "get_db", "get_engine", "session_scope"]

@@ -6,8 +6,9 @@ services:
     ports:
       - "3001:3001"
     environment:
-      - DATABASE_URL=sqlite:////app/data/bis.db
+      - DATABASE_URL=sqlite:////app/data/bis.sqlite3
+      - BIS_DATA_ROOT=/app/data/wowhead/bis
     volumes:
-      # Persist SQLite DB (and optionally mount JSON for one-off import)
+      # SQLite + dataset JSON (scrape/import on host or CI, then restart)
       - ./data:/app/data
     restart: unless-stopped

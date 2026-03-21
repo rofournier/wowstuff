@@ -35,21 +35,12 @@ class BuildPayload(BaseModel):
     retrieved_at: Optional[str] = None
 
 
-class BuildIndexEntry(BaseModel):
-    """Compact row for global or per-class listings."""
+class BuildSummary(BaseModel):
+    """Entry for global / class listings."""
 
     class_slug: str
     spec_slug: str
     spec_label: Optional[str] = None
-    role: Optional[str] = None
-    class_spec_role: str
-    guide_url: Optional[str] = None
-    bis_gear_url: Optional[str] = None
-
-
-class RoleIndexEntry(BaseModel):
-    """Per-role summary under GET /builds/{class}/{spec}."""
-
     role: str
     class_spec_role: str
     guide_url: Optional[str] = None
@@ -57,7 +48,25 @@ class RoleIndexEntry(BaseModel):
     retrieved_at: Optional[str] = None
 
 
-class VariantSummary(BaseModel):
-    id: int
-    sort_order: int
-    variant_name: str
+class SpecRoleOption(BaseModel):
+    """When multiple builds exist for the same class+spec (different roles)."""
+
+    role: str
+    class_spec_role: str
+    guide_url: Optional[str] = None
+    bis_gear_url: Optional[str] = None
+    title: Optional[str] = None
+
+
+class SpecDisambiguation(BaseModel):
+    """GET /builds/{class}/{spec} when more than one role."""
+
+    class_slug: str
+    spec_slug: str
+    spec_label: Optional[str] = None
+    roles: List[SpecRoleOption]
+    detail: str = Field(
+        default="Use GET /api/v1/builds/{class}/{spec}/{role} for full variants and items.",
+    )
+
+
