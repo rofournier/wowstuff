@@ -59,6 +59,13 @@ Voir [`docker-compose.yml`](docker-compose.yml) : volume `./data` monté sur `/a
 
 ### Tout lancer sur le VPS (scrape + base + API)
 
+Prérequis système (Ubuntu/Debian) :
+
+```bash
+sudo apt update && sudo apt install -y python3-venv python3-pip
+# si `python3 -m venv` échoue encore : sudo apt install -y python3.13-venv
+```
+
 Depuis la racine du dépôt cloné sur le serveur :
 
 ```bash
@@ -74,6 +81,13 @@ Réimport sans rescraper (JSON déjà là) :
 
 ```bash
 SKIP_SCRAPE=1 ./scripts/vps_full_setup.sh
+```
+
+Sans paquet `python3-venv` (pip utilisateur uniquement) :
+
+```bash
+rm -rf .venv   # si une création de venv a échoué avant
+USE_SYSTEM_PYTHON=1 ./scripts/vps_full_setup.sh
 ```
 
 ### Import manuel seulement
