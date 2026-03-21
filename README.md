@@ -13,12 +13,38 @@ Stack : **FastAPI** + **SQLite** (données Wowhead BIS) + **Docker**.
 - Sortie scraper : `data/wowhead/bis/` (`index.json` + JSON par build)
 - Base SQLite : `data/bis.sqlite3` (générée par `scripts/import_json_to_sqlite.py`)
 
+### Scraper Wowhead (détails par item)
+
+Par défaut, après chaque page BIS, le scraper récupère **une page par `item_id` unique** (`https://www.wowhead.com/item=<id>`) pour enrichir les entrées avec les « Quick Facts » (stats, niveau d’objet, prix de vente, etc.). Les réponses sont mises en cache sur disque dans `data/wowhead/item_cache/<item_id>.json` pour ne pas re-télécharger les mêmes items entre runs.
+
+| Option | Rôle |
+|--------|------|
+| `--skip-item-details` | Désactive les requêtes `/item=…` (scraping plus rapide, pas de stats dans le JSON). |
+| `--item-cache-dir` | Répertoire du cache (défaut : `data/wowhead/item_cache`). |
+| `--item-detail-sleep-s` | Pause entre deux requêtes item (défaut : `0.75` s). |
+
+Exemple : `python -m scrapers.wowhead.bis.scrape_wowhead_bis --class-slug mage --skip-item-details`
+
 Variables d’environnement :
 
 | Variable | Défaut | Rôle |
 |----------|--------|------|
 | `DATABASE_URL` | `sqlite:///data/bis.sqlite3` | URL SQLAlchemy (hors Docker : chemin relatif au répertoire de lancement) |
 | `BIS_DATA_ROOT` | `data/wowhead/bis` | Racine des JSON pour l’import |
+| `CORS_ORIGINS` | `*` | Origines autorisées pour le front (ex. `https://xxx.surge.sh` ou liste séparée par des virgules) |
+
+## Interface web (showcase)
+
+Projet **Vite + React** dans [`web/`](web/) : liste des builds (filtres classe / rôle), fiche détail avec variants, slots et icônes d’items. Conçu pour **Surge** / hébergement statique.
+
+```bash
+cd web && npm install && cp .env.example .env
+# VITE_API_BASE_URL=https://votre-vps/bis-api
+npm run build
+# déployer le dossier web/dist/ (ex. surge dist)
+```
+
+Voir [`web/README.md`](web/README.md).
 
 ## Migrations
 
@@ -84,10 +110,18 @@ location /bis-api/ {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-Prefix /bis-api;
+
+    # Optionnel mais utile si le conteneur est ancien ou si les en-têtes CORS ne remontent pas :
+    # navigateurs (Surge, etc.) ont besoin de Access-Control-Allow-Origin.
+    add_header Access-Control-Allow-Origin * always;
+    add_header Access-Control-Allow-Methods "GET, HEAD, OPTIONS" always;
+    add_header Access-Control-Allow-Headers "*" always;
 }
 ```
 
 **Important** : slash final sur `proxy_pass` pour que `/bis-api/` soit retiré avant l’upstream.
+
+**CORS** : l’API FastAPI envoie aussi les en-têtes CORS (`CORSMiddleware`, `CORS_ORIGINS` ou `*` par défaut). Après modification du code, **rebuild** l’image Docker sur le VPS. Si l’erreur persiste, garde les trois `add_header … always` ci-dessus (sans casser le `proxy_pass`).
 
 ### URLs publiques (exemple `https://votre-domaine`)
 

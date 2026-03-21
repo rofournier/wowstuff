@@ -20,7 +20,18 @@ def bis_gear_dict_from_build(build: Build) -> Dict[str, Any]:
                 "item_url": it.item_url,
                 "item_id": it.item_id,
                 "item_image_url": it.item_image_url,
+                "item_level": it.item_level,
+                "bind_text": it.bind_text,
+                "inventory_slot": it.inventory_slot,
+                "armor_type": it.armor_type,
+                "armor": it.armor,
+                "durability_text": it.durability_text,
+                "required_classes": it.required_classes,
+                "required_level": it.required_level,
+                "sell_price": it.sell_price,
+                "stats_text": it.stats_text,
             }
+            d = {k: v for k, v in d.items() if v is not None}
             items_by_slot.setdefault(it.slot_name, []).append(d)
         variants_out.append({"variant_name": v.name, "items_by_slot": items_by_slot})
     return {"variants": variants_out}

@@ -1,9 +1,18 @@
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 
 from .api.routes.builds import router as builds_router
+
+def _cors_origins() -> list[str]:
+    raw = os.environ.get("CORS_ORIGINS", "*").strip()
+    if not raw:
+        return ["*"]
+    return [o.strip() for o in raw.split(",") if o.strip()]
 
 
 app = FastAPI(
@@ -17,6 +26,17 @@ app = FastAPI(
     openapi_url="/openapi.json",
     docs_url=None,
     redoc_url=None,
+)
+
+# CORS en premier dans la pile (ajouté avant les routes) — requis pour les fronts
+# statiques (Surge, etc.). Sur le VPS, rebuild l’image si les en-têtes manquent encore.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins(),
+    allow_origin_regex=r"https://.*\.surge\.sh$",
+    allow_credentials=False,
+    allow_methods=["GET", "HEAD", "OPTIONS"],
+    allow_headers=["*"],
 )
 
 app.include_router(builds_router)

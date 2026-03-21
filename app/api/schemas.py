@@ -11,6 +11,16 @@ class BisItem(BaseModel):
     item_url: Optional[str] = None
     item_id: Optional[int] = None
     item_image_url: Optional[str] = None
+    item_level: Optional[int] = None
+    bind_text: Optional[str] = None
+    inventory_slot: Optional[str] = None
+    armor_type: Optional[str] = None
+    armor: Optional[int] = None
+    durability_text: Optional[str] = None
+    required_classes: Optional[str] = None
+    required_level: Optional[int] = None
+    sell_price: Optional[str] = None
+    stats_text: Optional[str] = None
 
 
 class BisVariant(BaseModel):

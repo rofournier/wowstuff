@@ -5,7 +5,7 @@ from typing import Dict, List, Optional
 
 from bs4 import BeautifulSoup
 
-from .models import BisItem, BisVariant, GuideMetadata
+from .models import BisItem, BisVariant, GuideMetadata, bis_item_to_json_dict
 
 
 def _text(el) -> str:
@@ -388,16 +388,7 @@ def parse_bis_gear_page(html: str, *, bis_gear_url: str) -> Dict[str, object]:
             {
                 "variant_name": variant_name,
                 "items_by_slot": {
-                    slot: [
-                        {
-                            "item_name": item.item_name,
-                            "source": item.source,
-                            "item_url": item.item_url,
-                            "item_id": item.item_id,
-                            "item_image_url": item.item_image_url,
-                        }
-                        for item in items
-                    ]
+                    slot: [bis_item_to_json_dict(item) for item in items]
                     for slot, items in items_by_slot.items()
                 },
             }
@@ -406,9 +397,13 @@ def parse_bis_gear_page(html: str, *, bis_gear_url: str) -> Dict[str, object]:
     # Fallback for pages where the item column uses Wowhead bracket shortcodes.
     # In that case BeautifulSoup often returns a placeholder like `]` and we must
     # recover item_id/source by regex from the raw HTML, then lookup name_enus.
-    def _is_invalid_item(it: Dict[str, object]) -> bool:
-        name = str(it.get("item_name") or "").strip()
-        return it.get("item_id") is None or (name and "]" in name)
+    def _is_invalid_item(it: object) -> bool:
+        if isinstance(it, BisItem):
+            name = str(it.item_name or "").strip()
+            return it.item_id is None or (bool(name) and "]" in name)
+        d = it  # type: Dict[str, object]
+        name = str(d.get("item_name") or "").strip()
+        return d.get("item_id") is None or (bool(name) and "]" in name)
 
     any_missing = False
     for v in variants_out:
@@ -449,13 +444,15 @@ def parse_bis_gear_page(html: str, *, bis_gear_url: str) -> Dict[str, object]:
             item_url = f"https://www.wowhead.com/item={item_id}"
             item_image_url = extract_item_image_url(item_id)
             slot_to_items.setdefault(slot, []).append(
-                {
-                    "item_name": item_name,
-                    "source": src,
-                    "item_url": item_url,
-                    "item_id": item_id,
-                    "item_image_url": item_image_url,
-                }
+                bis_item_to_json_dict(
+                    BisItem(
+                        item_name=item_name,
+                        source=src,
+                        item_url=item_url,
+                        item_id=item_id,
+                        item_image_url=item_image_url,
+                    )
+                )
             )
 
         # Override only slots we can recover.
@@ -498,13 +495,15 @@ def parse_bis_gear_page(html: str, *, bis_gear_url: str) -> Dict[str, object]:
                     if not item_ids:
                         continue
                     items_by_slot[slot] = [
-                        {
-                            "item_name": extract_item_name(item_id) or "",
-                            "source": source,
-                            "item_url": f"https://www.wowhead.com/item={item_id}",
-                            "item_id": item_id,
-                            "item_image_url": extract_item_image_url(item_id),
-                        }
+                        bis_item_to_json_dict(
+                            BisItem(
+                                item_name=extract_item_name(item_id) or "",
+                                source=source,
+                                item_url=f"https://www.wowhead.com/item={item_id}",
+                                item_id=item_id,
+                                item_image_url=extract_item_image_url(item_id),
+                            )
+                        )
                         for item_id in item_ids
                     ]
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -23,6 +23,21 @@ class BisItem:
     item_url: Optional[str] = None
     item_id: Optional[int] = None
     item_image_url: Optional[str] = None
+    item_level: Optional[int] = None
+    bind_text: Optional[str] = None
+    inventory_slot: Optional[str] = None
+    armor_type: Optional[str] = None
+    armor: Optional[int] = None
+    stats_text: Optional[str] = None
+    durability_text: Optional[str] = None
+    required_classes: Optional[str] = None
+    required_level: Optional[int] = None
+    sell_price: Optional[str] = None
+
+
+def bis_item_to_json_dict(item: BisItem) -> Dict[str, Any]:
+    """Serialize for JSON output; omit keys with value None."""
+    return {k: v for k, v in asdict(item).items() if v is not None}
 
 
 @dataclass(frozen=True)

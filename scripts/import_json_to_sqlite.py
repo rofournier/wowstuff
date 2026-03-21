@@ -152,6 +152,16 @@ def _import_build_payload(session: Session, payload: Dict[str, Any], class_spec_
                     source=it.get("source"),
                     item_url=it.get("item_url"),
                     item_image_url=it.get("item_image_url"),
+                    item_level=it.get("item_level"),
+                    bind_text=it.get("bind_text"),
+                    inventory_slot=it.get("inventory_slot"),
+                    armor_type=it.get("armor_type"),
+                    armor=it.get("armor"),
+                    durability_text=it.get("durability_text"),
+                    required_classes=it.get("required_classes"),
+                    required_level=it.get("required_level"),
+                    sell_price=it.get("sell_price"),
+                    stats_text=it.get("stats_text"),
                 )
                 session.add(bi)
                 sort_counter += 1

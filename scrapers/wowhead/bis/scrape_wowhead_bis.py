@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from .item_page_parser import parse_item_page
 from .models import BisGearBuild, GuideMetadata, utc_now_iso
 from .wowhead_parser import (
     parse_bis_gear_page,
@@ -64,6 +65,88 @@ def json_dump(path: str, obj: Any) -> None:
         json.dump(obj, f, ensure_ascii=False, indent=2)
 
 
+def _collect_unique_item_ids(bis_gear: Dict[str, Any]) -> List[int]:
+    ids: set[int] = set()
+    for v in bis_gear.get("variants") or []:
+        items_by_slot = v.get("items_by_slot") or {}
+        for _slot, items in items_by_slot.items():
+            if not isinstance(items, list):
+                continue
+            for it in items:
+                if not isinstance(it, dict):
+                    continue
+                iid = it.get("item_id")
+                if isinstance(iid, int):
+                    ids.add(iid)
+    return sorted(ids)
+
+
+def enrich_bis_gear_item_details(
+    *,
+    session: requests.Session,
+    bis_gear: Dict[str, Any],
+    cache_dir: Optional[str],
+    skip: bool,
+    item_detail_sleep_s: float,
+) -> None:
+    """
+    Merge parse_item_page() fields into each item dict (by item_id).
+    Uses optional JSON cache under cache_dir/<item_id>.json when provided.
+    """
+    if skip:
+        return
+    ids = _collect_unique_item_ids(bis_gear)
+    if not ids:
+        return
+
+    details_by_id: Dict[int, Dict[str, Any]] = {}
+    for iid in ids:
+        cached: Optional[Dict[str, Any]] = None
+        cache_path: Optional[str] = None
+        if cache_dir:
+            cache_path = os.path.join(cache_dir, f"{iid}.json")
+            if os.path.isfile(cache_path):
+                try:
+                    with open(cache_path, encoding="utf-8") as f:
+                        cached = json.load(f)
+                except (json.JSONDecodeError, OSError):
+                    cached = None
+        if cached is not None:
+            details_by_id[iid] = cached
+            continue
+
+        html = fetch_html(session, f"{WOWHEAD_BASE}/item={iid}")
+        d = parse_item_page(html, iid)
+        details_by_id[iid] = d
+        if cache_path:
+            try:
+                os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+                with open(cache_path, "w", encoding="utf-8") as f:
+                    json.dump(d, f, ensure_ascii=False, indent=2)
+            except OSError:
+                pass
+        if item_detail_sleep_s > 0:
+            time.sleep(item_detail_sleep_s)
+
+    for v in bis_gear.get("variants") or []:
+        items_by_slot = v.get("items_by_slot") or {}
+        for _slot, items in items_by_slot.items():
+            if not isinstance(items, list):
+                continue
+            for it in items:
+                if not isinstance(it, dict):
+                    continue
+                iid = it.get("item_id")
+                if not isinstance(iid, int):
+                    continue
+                detail = details_by_id.get(iid)
+                if not detail:
+                    continue
+                for key, val in detail.items():
+                    if val is not None:
+                        it[key] = val
+
+
 def build_output_paths(base_dir: str, class_slug: str, spec_slug: str, role: str) -> str:
     """
     data/wowhead/bis/<class_slug>/<spec_slug>_<role>.json
@@ -81,6 +164,9 @@ def scrape_class(
     sleep_s: float = 1.0,
     only_featured: bool = True,
     featured_seeds: Optional[List[Dict[str, str]]] = None,
+    skip_item_details: bool = False,
+    item_cache_dir: Optional[str] = None,
+    item_detail_sleep_s: float = 0.75,
 ) -> List[Dict[str, Any]]:
     class_anchor = class_anchor_from_class_slug(class_slug)
 
@@ -127,6 +213,13 @@ def scrape_class(
 
         bis_html = fetch_html(session, bis_gear_url)
         bis_gear = parse_bis_gear_page(bis_html, bis_gear_url=bis_gear_url)
+        enrich_bis_gear_item_details(
+            session=session,
+            bis_gear=bis_gear,
+            cache_dir=item_cache_dir,
+            skip=skip_item_details,
+            item_detail_sleep_s=item_detail_sleep_s,
+        )
 
         build = {
             "class_slug": class_slug,
@@ -177,6 +270,9 @@ def scrape_all_featured_classes(
     base_dir: str,
     session: requests.Session,
     sleep_s: float = 1.0,
+    skip_item_details: bool = False,
+    item_cache_dir: Optional[str] = None,
+    item_detail_sleep_s: float = 0.75,
 ) -> int:
     featured_list_url = f"{WOWHEAD_BASE}/guides/classes#deathknight"
     featured_list_html = fetch_html(session, featured_list_url)
@@ -195,6 +291,9 @@ def scrape_all_featured_classes(
             session=session,
             sleep_s=sleep_s,
             featured_seeds=by_class[class_slug],
+            skip_item_details=skip_item_details,
+            item_cache_dir=item_cache_dir,
+            item_detail_sleep_s=item_detail_sleep_s,
         )
 
         # Merge: add file path and URLs already present in per-build entries.
@@ -210,14 +309,46 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--class-slug", default="death-knight", help="Wowhead class slug (ex: death-knight).")
     parser.add_argument("--out-dir", default="data/wowhead/bis", help="Output directory for JSON.")
     parser.add_argument("--sleep-s", type=float, default=1.0, help="Sleep between builds.")
+    parser.add_argument(
+        "--skip-item-details",
+        action="store_true",
+        help="Do not fetch /item=<id> pages (faster; no tooltip stats in JSON).",
+    )
+    parser.add_argument(
+        "--item-cache-dir",
+        default="data/wowhead/item_cache",
+        help="Cache directory for per-item JSON (default: data/wowhead/item_cache).",
+    )
+    parser.add_argument(
+        "--item-detail-sleep-s",
+        type=float,
+        default=0.75,
+        help="Pause between item page requests when details are enabled (default: 0.75).",
+    )
     parser.add_argument("--all-classes", action="store_true", help="Scrape all featured classes.")
     args = parser.parse_args(argv)
 
     session = _requests_session()
     try:
+        cache_dir = None if args.skip_item_details else os.path.abspath(args.item_cache_dir)
         if args.all_classes:
-            return scrape_all_featured_classes(base_dir=args.out_dir, session=session, sleep_s=args.sleep_s)
-        scrape_class(class_slug=args.class_slug, base_dir=args.out_dir, session=session, sleep_s=args.sleep_s)
+            return scrape_all_featured_classes(
+                base_dir=args.out_dir,
+                session=session,
+                sleep_s=args.sleep_s,
+                skip_item_details=args.skip_item_details,
+                item_cache_dir=cache_dir,
+                item_detail_sleep_s=args.item_detail_sleep_s,
+            )
+        scrape_class(
+            class_slug=args.class_slug,
+            base_dir=args.out_dir,
+            session=session,
+            sleep_s=args.sleep_s,
+            skip_item_details=args.skip_item_details,
+            item_cache_dir=cache_dir,
+            item_detail_sleep_s=args.item_detail_sleep_s,
+        )
     except Exception as e:  # noqa: BLE001
         print(str(e), file=sys.stderr)
         return 1

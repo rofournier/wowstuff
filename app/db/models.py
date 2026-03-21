@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Base
@@ -106,5 +106,15 @@ class BisItem(Base):
     source: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     item_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     item_image_url: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    item_level: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    bind_text: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
+    inventory_slot: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    armor_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    armor: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    durability_text: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    required_classes: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
+    required_level: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    sell_price: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    stats_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     variant: Mapped["BisVariant"] = relationship(back_populates="items")
