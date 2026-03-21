@@ -10,11 +10,11 @@ app = FastAPI(
     title="WoW BIS API",
     version="1.0.0",
     description="API serving Wowhead BIS builds from local JSON dataset.",
-    # Schéma servi en interne sur /openapi.json ; Nginx (location /bis-api/)
-    # réécrit /bis-api/openapi.json → /openapi.json.
+    # Préfixe public (Nginx strip) : Swagger « Try it out » doit appeler
+    # /bis-api/api/v1/... et non /api/v1/... (sinon 404 côté Rails).
+    servers=[{"url": "/bis-api", "description": "Public URL prefix (reverse proxy)"}],
+    # Schéma en interne sur /openapi.json ; Nginx : /bis-api/openapi.json → /openapi.json.
     openapi_url="/openapi.json",
-    # On désactive les pages auto : root_path ne force pas l’URL du schéma dans
-    # Swagger UI, le navigateur charge alors /openapi.json (404 derrière Nginx).
     docs_url=None,
     redoc_url=None,
 )
