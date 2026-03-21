@@ -55,11 +55,30 @@ Les slugs d’URL acceptent **kebab-case** ou **snake_case** (`death_knight` →
 
 ## Docker
 
-Voir [`docker-compose.yml`](docker-compose.yml) : volume `./data` monté sur `/app/data` pour persister `bis.db`. Au premier déploiement : exécuter les migrations puis l’import JSON (montage en lecture seule du dossier JSON si besoin, ou copie des données).
+Voir [`docker-compose.yml`](docker-compose.yml) : volume `./data` monté sur `/app/data` pour persister `bis.db`. Au démarrage du conteneur, **`alembic upgrade head`** est déjà exécuté (voir [`Dockerfile`](Dockerfile)).
+
+### Tout lancer sur le VPS (scrape + base + API)
+
+Depuis la racine du dépôt cloné sur le serveur :
 
 ```bash
-docker compose run --rm wow-bis-api alembic upgrade head
-# puis import si les JSON sont montés, ex. :
+chmod +x scripts/vps_full_setup.sh
+./scripts/vps_full_setup.sh
+```
+
+- Crée `.venv`, installe `requirements.txt` + `requirements-api.txt`
+- Scrape **toutes** les classes Wowhead vers `data/wowhead/bis/`
+- Rebuild l’image, importe dans `data/bis.db`, `docker compose up -d`
+
+Réimport sans rescraper (JSON déjà là) :
+
+```bash
+SKIP_SCRAPE=1 ./scripts/vps_full_setup.sh
+```
+
+### Import manuel seulement
+
+```bash
 docker compose run --rm -e BIS_DATA_ROOT=/app/data/wowhead/bis wow-bis-api python scripts/import_wowhead_bis.py
 docker compose up -d
 ```
