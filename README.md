@@ -152,18 +152,16 @@ location /bis-api/ {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-Prefix /bis-api;
-
-    # Optionnel mais utile si le conteneur est ancien ou si les en-têtes CORS ne remontent pas :
-    # navigateurs (Surge, etc.) ont besoin de Access-Control-Allow-Origin.
-    add_header Access-Control-Allow-Origin * always;
-    add_header Access-Control-Allow-Methods "GET, HEAD, OPTIONS" always;
-    add_header Access-Control-Allow-Headers "*" always;
 }
 ```
 
 **Important** : slash final sur `proxy_pass` pour que `/bis-api/` soit retiré avant l’upstream.
 
-**CORS** : l’API FastAPI envoie aussi les en-têtes CORS (`CORSMiddleware`, `CORS_ORIGINS` ou `*` par défaut). Après modification du code, **rebuild** l’image Docker sur le VPS. Si l’erreur persiste, garde les trois `add_header … always` ci-dessus (sans casser le `proxy_pass`).
+**CORS** : **ne mets pas** `add_header Access-Control-Allow-Origin …` dans Nginx en plus de l’API. FastAPI ajoute déjà les en-têtes (`CORSMiddleware`, `CORS_ORIGINS` ou `*` par défaut, + regex `*.surge.sh`). Des **doublons** `Access-Control-Allow-Origin` (Nginx + conteneur) font échouer le navigateur : *« CORS Allow Origin Not Matching Origin »* / corps de réponse indisponible aux scripts.
+
+Si tu avais ajouté les trois `add_header` du README historique : **supprime-les**, `sudo nginx -t && sudo systemctl reload nginx`, puis reteste le front Surge.
+
+**Front Surge** : `VITE_API_BASE_URL=https://ton-domaine/bis-api` (sans slash final), rebuild du `dist/`. Variable d’environnement **`CORS_ORIGINS`** sur le conteneur (optionnel) : ex. `https://wow-bis-api.surge.sh` ou laisser vide pour le défaut `*`.
 
 ### URLs publiques (exemple `https://votre-domaine`)
 

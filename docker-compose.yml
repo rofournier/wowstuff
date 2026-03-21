@@ -8,6 +8,8 @@ services:
     environment:
       - DATABASE_URL=sqlite:////app/data/bis.sqlite3
       - BIS_DATA_ROOT=/app/data/wowhead/bis
+      # CORS : défaut = * (voir app/main.py). Ne pas dupliquer Access-Control-Allow-Origin dans Nginx.
+      # - CORS_ORIGINS=https://ton-site.surge.sh
     volumes:
       # SQLite + dataset JSON (scrape/import on host or CI, then restart)
       - ./data:/app/data
