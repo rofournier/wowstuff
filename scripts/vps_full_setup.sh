@@ -112,7 +112,7 @@ fi
 echo "==> docker compose build"
 docker compose build wow-bis-api
 
-echo "==> Import JSON → SQLite (via conteneur)"
+echo "==> Migrations + import JSON → SQLite (via conteneur ; pas besoin de rescraper si ça échoue après le scrape)"
 docker compose run --rm \
   -e BIS_DATA_ROOT=/app/data/wowhead/bis \
   wow-bis-api python scripts/import_wowhead_bis.py

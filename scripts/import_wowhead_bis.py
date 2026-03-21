@@ -6,6 +6,10 @@ Usage:
   DATABASE_URL=sqlite:///./data/bis.db \\
   BIS_DATA_ROOT=data/wowhead/bis \\
   python scripts/import_wowhead_bis.py
+
+Lance automatiquement alembic upgrade head (sauf --skip-migrations), pour que
+docker compose run ... python scripts/import_wowhead_bis.py fonctionne sans
+rescraper après une erreur.
 """
 from __future__ import annotations
 
@@ -13,10 +17,10 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
-# Repo root
+# Repo root (…/wowstuff)
 _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
@@ -27,6 +31,23 @@ from sqlalchemy.orm import Session
 from app.config import database_url
 from app.db.session import SessionLocal
 from app.models import BisItem, BisVariant, Build, Role, Spec, WowClass
+
+
+def run_migrations() -> None:
+    """
+    Applique Alembic jusqu'à head. Obligatoire quand ce script est lancé via
+    `docker compose run ...` (sans le CMD du Dockerfile qui fait déjà alembic).
+    Idempotent : safe à chaque import.
+    """
+    ini = _ROOT / "alembic.ini"
+    if not ini.is_file():
+        raise FileNotFoundError(f"Missing Alembic config: {ini}")
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config(str(ini))
+    cfg.set_main_option("sqlalchemy.url", database_url())
+    command.upgrade(cfg, "head")
 
 
 def _title_case_slug(slug: str) -> str:
@@ -166,10 +187,19 @@ def main() -> int:
         default=os.environ.get("BIS_DATA_ROOT", "data/wowhead/bis"),
         help="Directory with index.json and class folders",
     )
+    parser.add_argument(
+        "--skip-migrations",
+        action="store_true",
+        help="Ne pas lancer alembic upgrade (schéma déjà à jour).",
+    )
     args = parser.parse_args()
     data_root = Path(args.data_root).resolve()
     print(f"DATABASE_URL={database_url()}", file=sys.stderr)
     print(f"BIS_DATA_ROOT={data_root}", file=sys.stderr)
+
+    if not args.skip_migrations:
+        print("==> alembic upgrade head", file=sys.stderr)
+        run_migrations()
 
     session = SessionLocal()
     try:

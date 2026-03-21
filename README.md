@@ -98,7 +98,11 @@ sudo chown -R "$USER:$USER" data
 
 ### Import manuel seulement
 
+Le script d’import lance **`alembic upgrade head`** avant d’importer (nécessaire avec `docker compose run`, qui n’exécute pas le `CMD` du Dockerfile). Tu peux **relancer uniquement l’import** après une erreur, sans rescraper :
+
 ```bash
 docker compose run --rm -e BIS_DATA_ROOT=/app/data/wowhead/bis wow-bis-api python scripts/import_wowhead_bis.py
 docker compose up -d
 ```
+
+Pour sauter les migrations (déjà appliquées) : `--skip-migrations`.
