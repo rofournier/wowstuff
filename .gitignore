@@ -5,3 +5,4 @@
 *.pyd
 
 data/wowhead/bis/
+data/bis.db

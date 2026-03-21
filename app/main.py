@@ -9,7 +9,7 @@ from .api.routes.builds import router as builds_router
 app = FastAPI(
     title="WoW BIS API",
     version="1.0.0",
-    description="API serving Wowhead BIS builds from local JSON dataset.",
+    description="Wowhead BIS builds API (SQLite): classes, specs, roles, variants, items.",
     # Schéma servi en interne sur /openapi.json ; Nginx (location /bis-api/)
     # réécrit /bis-api/openapi.json → /openapi.json.
     openapi_url="/openapi.json",

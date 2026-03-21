@@ -1,0 +1,65 @@
+# wowstuff — Wowhead BIS API
+
+API **FastAPI** + **SQLite** pour servir les builds BIS Wowhead (classes, specs, rôles, variants, items par slot).
+
+## Prérequis
+
+- Python 3.12+
+- Dépendances : `pip install -r requirements-api.txt`
+
+## Base de données
+
+- Variable **`DATABASE_URL`** (défaut : `sqlite:///./data/bis.db`).
+- Schéma : **Alembic** (`alembic/upgrade head`).
+
+```bash
+alembic upgrade head
+```
+
+## Import depuis les JSON (scraper)
+
+Les fichiers sous `data/wowhead/bis/` (`index.json` + un JSON par build) peuvent être importés une fois la migration appliquée :
+
+```bash
+export DATABASE_URL=sqlite:///./data/bis.db
+export BIS_DATA_ROOT=data/wowhead/bis   # optionnel, défaut ci-dessus
+python scripts/import_wowhead_bis.py
+```
+
+Réimport : idempotent (remplace variants/items pour chaque build).
+
+## Lancer l’API
+
+```bash
+export DATABASE_URL=sqlite:///./data/bis.db
+uvicorn app.main:app --reload --port 3001
+```
+
+- Santé : `GET /healthz`
+- OpenAPI : `GET /openapi.json` (derrière Nginx, préfixer avec `/bis-api` si configuré)
+
+### Routes principales (`/api/v1`)
+
+| Méthode | Chemin |
+|--------|--------|
+| GET | `/builds` — index global |
+| GET | `/builds/{class}` — builds pour une classe (`death-knight`, …) |
+| GET | `/builds/{class}/{spec}` — index des rôles pour ce spec |
+| GET | `/builds/{class}/{spec}/{role}` — payload complet (équivalent ancien JSON) |
+| GET | `.../{role}/variants` |
+| GET | `.../{role}/variants/{variant_id}/slots` |
+| GET | `.../{role}/variants/{variant_id}/slots/{slot_name}` |
+| GET | `.../{role}/variants/{variant_id}/items/{item_id}` |
+
+Les slugs d’URL acceptent **kebab-case** ou **snake_case** (`death_knight` → `death-knight`).
+
+## Docker
+
+Voir [`docker-compose.yml`](docker-compose.yml) : volume `./data` monté sur `/app/data` pour persister `bis.db`. Au premier déploiement : exécuter les migrations puis l’import JSON (montage en lecture seule du dossier JSON si besoin, ou copie des données).
+
+```bash
+docker compose run --rm wow-bis-api alembic upgrade head
+# puis import si les JSON sont montés, ex. :
+docker compose run --rm -e BIS_DATA_ROOT=/app/data/wowhead/bis wow-bis-api python scripts/import_wowhead_bis.py
+docker compose up -d
+```

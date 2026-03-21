@@ -36,11 +36,28 @@ class BuildPayload(BaseModel):
 
 
 class BuildIndexEntry(BaseModel):
-    class_spec_role: str
-    spec_slug: Optional[str] = None
+    """Compact row for global or per-class listings."""
+
+    class_slug: str
+    spec_slug: str
     spec_label: Optional[str] = None
     role: Optional[str] = None
+    class_spec_role: str
     guide_url: Optional[str] = None
     bis_gear_url: Optional[str] = None
-    file: Optional[str] = None
 
+
+class RoleIndexEntry(BaseModel):
+    """Per-role summary under GET /builds/{class}/{spec}."""
+
+    role: str
+    class_spec_role: str
+    guide_url: Optional[str] = None
+    bis_gear_url: Optional[str] = None
+    retrieved_at: Optional[str] = None
+
+
+class VariantSummary(BaseModel):
+    id: int
+    sort_order: int
+    variant_name: str
