@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "One-Hand",
+  "armor_type": "Warglaive",
+  "armor": null,
+  "stats_text": "n\n10 - 16 Damage\nn\nSpeed\n2.60\nn\n(5.0 damage per second)\n+22 Intellect\n+5 [Agility or Intellect]\n+7 Stamina\n+6 Critical Strike\n+3 Mastery",
+  "durability_text": "Durability 120 / 120",
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "82 74 97"
+}

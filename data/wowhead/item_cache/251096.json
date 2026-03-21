@@ -1,0 +1,12 @@
+{
+  "item_level": 28,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Neck",
+  "armor_type": null,
+  "armor": null,
+  "stats_text": "+6 Stamina\n+8 Haste\n+12 Versatility",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 78,
+  "sell_price": "16 67 89"
+}

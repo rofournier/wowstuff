@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Neck",
+  "armor_type": null,
+  "armor": null,
+  "stats_text": "+8 Stamina\n+4 Haste\n+22 Mastery\nPrismatic Socket",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "23 31 04"
+}

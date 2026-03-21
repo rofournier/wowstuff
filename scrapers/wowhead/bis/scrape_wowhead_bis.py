@@ -8,10 +8,9 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
-import requests
-
 from .item_page_parser import parse_item_page
 from .models import BisGearBuild, GuideMetadata, utc_now_iso
+from .wowhead_http import WowheadHttpSession, fetch_error_detail
 from .wowhead_parser import (
     parse_bis_gear_page,
     parse_class_page_metadata,
@@ -24,33 +23,44 @@ from .wowhead_parser import (
 WOWHEAD_BASE = "https://www.wowhead.com"
 
 
-def _requests_session() -> requests.Session:
-    s = requests.Session()
-    s.headers.update(
-        {
-            "User-Agent": "wowhead-bis-scraper/0.1 (python requests; educational)",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        }
-    )
-    return s
-
-
-def fetch_html(session: requests.Session, url: str, *, timeout_s: int = 30) -> str:
+def fetch_html(session: WowheadHttpSession, url: str, *, timeout_s: int = 30, referer: Optional[str] = None) -> str:
     """
-    Minimal retry/backoff; keep it conservative to avoid hammering Wowhead.
+    Minimal retry/backoff; conservative to avoid hammering Wowhead.
+
+    If you consistently get HTTP 403, Wowhead/CloudFront is likely blocking your IP
+    or bot traffic: try another network/VPN, or export a browser Cookie (see README:
+    WOWHEAD_COOKIE). Override User-Agent with WOWHEAD_USER_AGENT if needed.
     """
     last_exc: Optional[Exception] = None
+    last_resp: Optional[Any] = None
+    extra: Dict[str, str] = {}
+    if referer:
+        extra["Referer"] = referer
+
     for attempt in range(1, 4):
         try:
-            resp = session.get(url, timeout=timeout_s)
+            resp = session.get(url, timeout=float(timeout_s), headers=extra or None)
+            last_resp = resp
+            # 403/401 from edge: retrying usually does not help; fail with a clear message.
+            if resp.status_code in (401, 403):
+                raise RuntimeError(
+                    f"Failed to fetch {url} — {fetch_error_detail(resp)}. "
+                    "If using plain requests, install curl-cffi (pip install curl-cffi) so the scraper "
+                    "uses a Chrome TLS fingerprint. Or set WOWHEAD_PROXY (residential), WOWHEAD_COOKIE, or VPN."
+                )
             if resp.status_code in (429, 500, 502, 503, 504):
                 time.sleep(2 * attempt)
                 continue
             resp.raise_for_status()
             return resp.text
+        except RuntimeError:
+            raise
         except Exception as e:  # noqa: BLE001
             last_exc = e
             time.sleep(1.5 * attempt)
+
+    if last_resp is not None:
+        raise RuntimeError(f"Failed to fetch {url} — {fetch_error_detail(last_resp)}") from last_exc
     raise RuntimeError(f"Failed to fetch {url}") from last_exc
 
 
@@ -83,7 +93,7 @@ def _collect_unique_item_ids(bis_gear: Dict[str, Any]) -> List[int]:
 
 def enrich_bis_gear_item_details(
     *,
-    session: requests.Session,
+    session: WowheadHttpSession,
     bis_gear: Dict[str, Any],
     cache_dir: Optional[str],
     skip: bool,
@@ -115,7 +125,7 @@ def enrich_bis_gear_item_details(
             details_by_id[iid] = cached
             continue
 
-        html = fetch_html(session, f"{WOWHEAD_BASE}/item={iid}")
+        html = fetch_html(session, f"{WOWHEAD_BASE}/item={iid}", referer=f"{WOWHEAD_BASE}/")
         d = parse_item_page(html, iid)
         details_by_id[iid] = d
         if cache_path:
@@ -160,7 +170,7 @@ def scrape_class(
     *,
     class_slug: str,
     base_dir: str,
-    session: requests.Session,
+    session: WowheadHttpSession,
     sleep_s: float = 1.0,
     only_featured: bool = True,
     featured_seeds: Optional[List[Dict[str, str]]] = None,
@@ -178,11 +188,11 @@ def scrape_class(
 
     if featured_seeds is None:
         featured_url = f"{WOWHEAD_BASE}/guides/classes#{class_anchor}"
-        featured_html = fetch_html(session, featured_url)
+        featured_html = fetch_html(session, featured_url, referer=f"{WOWHEAD_BASE}/guides/classes")
         featured_seeds = parse_featured_guides(featured_html, class_anchor=class_anchor)
 
     # Fetch class page metadata once, because it's referenced by all featured builds.
-    class_meta_html = fetch_html(session, class_page_url)
+    class_meta_html = fetch_html(session, class_page_url, referer=f"{WOWHEAD_BASE}/guides/classes")
     metadata_map = parse_class_page_metadata(class_meta_html, class_url=class_page_url)
 
     # If Wowhead adds/removes featured guides, we keep the list dynamic.
@@ -190,7 +200,7 @@ def scrape_class(
         guide_url = seed["guide_url"]
         bis_gear_url: str = ""
 
-        guide_html = fetch_html(session, guide_url)
+        guide_html = fetch_html(session, guide_url, referer=class_page_url)
         bis_gear_url = parse_guide_to_bis_url(guide_html, guide_url=guide_url)
 
         guide_metadata = metadata_map.get(guide_url, GuideMetadata(guide_url=guide_url))
@@ -211,7 +221,7 @@ def scrape_class(
                     guide_url=guide_metadata.guide_url,
                 )
 
-        bis_html = fetch_html(session, bis_gear_url)
+        bis_html = fetch_html(session, bis_gear_url, referer=guide_url)
         bis_gear = parse_bis_gear_page(bis_html, bis_gear_url=bis_gear_url)
         enrich_bis_gear_item_details(
             session=session,
@@ -268,14 +278,14 @@ def scrape_class(
 def scrape_all_featured_classes(
     *,
     base_dir: str,
-    session: requests.Session,
+    session: WowheadHttpSession,
     sleep_s: float = 1.0,
     skip_item_details: bool = False,
     item_cache_dir: Optional[str] = None,
     item_detail_sleep_s: float = 0.75,
 ) -> int:
     featured_list_url = f"{WOWHEAD_BASE}/guides/classes#deathknight"
-    featured_list_html = fetch_html(session, featured_list_url)
+    featured_list_html = fetch_html(session, featured_list_url, referer=f"{WOWHEAD_BASE}/guides/classes")
     all_seeds = parse_featured_guides_all_classes(featured_list_html)
 
     by_class: Dict[str, List[Dict[str, str]]] = {}
@@ -328,7 +338,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--all-classes", action="store_true", help="Scrape all featured classes.")
     args = parser.parse_args(argv)
 
-    session = _requests_session()
+    session = WowheadHttpSession()
     try:
         cache_dir = None if args.skip_item_details else os.path.abspath(args.item_cache_dir)
         if args.all_classes:

@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "One-Hand",
+  "armor_type": "Sword",
+  "armor": null,
+  "stats_text": "n\n10 - 17 Damage\nn\nSpeed\n2.60\nn\n(5.2 damage per second)\n+5 Strength\n+7 Stamina\n+6 Critical Strike\n+3 Mastery",
+  "durability_text": "Durability 110 / 110",
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "83 03 82"
+}

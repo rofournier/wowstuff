@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Waist",
+  "armor_type": "Cloth",
+  "armor": 4,
+  "stats_text": "4 Armor\n+7 Intellect\n+10 Stamina\n+5 Haste\n+9 Mastery",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "29 44 09"
+}

@@ -1,0 +1,12 @@
+{
+  "item_level": 28,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Legs",
+  "armor_type": "Cloth",
+  "armor": 5,
+  "stats_text": "5 Armor\n+7 Intellect\n+11 Stamina\n+9 Versatility\n+6 Mastery",
+  "durability_text": "Durability 120 / 120",
+  "required_classes": null,
+  "required_level": 78,
+  "sell_price": "38 05 12"
+}

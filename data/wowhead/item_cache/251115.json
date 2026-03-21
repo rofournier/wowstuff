@@ -1,0 +1,12 @@
+{
+  "item_level": 28,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Finger",
+  "armor_type": null,
+  "armor": null,
+  "stats_text": "Unique-Equipped\n+6 Stamina\n+7 Haste\n+12 Mastery",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 78,
+  "sell_price": "24 36 83"
+}

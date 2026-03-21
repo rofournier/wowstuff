@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "One-Hand",
+  "armor_type": "Dagger",
+  "armor": null,
+  "stats_text": "n\n3 - 6 Damage\nn\nSpeed\n1.80\nn\n(2.5 damage per second)\n+26 Intellect\n+7 Stamina\n+6 Haste\n+3 Mastery",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "83 63 11"
+}

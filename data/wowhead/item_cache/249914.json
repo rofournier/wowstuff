@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Head",
+  "armor_type": "Mail",
+  "armor": 15,
+  "stats_text": "15 Armor\n+9 [Agility or Intellect]\n+14 Stamina\n+18 Critical Strike",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "41 63 93"
+}

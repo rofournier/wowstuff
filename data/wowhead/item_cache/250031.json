@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Shoulder",
+  "armor_type": "Leather",
+  "armor": 9,
+  "stats_text": "9 Armor\n+7 [Agility or Intellect]\n+10 Stamina\n+4 Critical Strike\n+9 Mastery",
+  "durability_text": "Durability 100 / 100",
+  "required_classes": "Demon Hunter",
+  "required_level": 90,
+  "sell_price": "43 36 92"
+}

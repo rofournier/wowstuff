@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Chest",
+  "armor_type": "Mail",
+  "armor": 20,
+  "stats_text": "20 Armor\n+9 [Agility or Intellect]\n+14 Stamina\n+5 Critical Strike\n+13 Haste",
+  "durability_text": "Durability 165 / 165",
+  "required_classes": "Hunter",
+  "required_level": 90,
+  "sell_price": "56 46 64"
+}

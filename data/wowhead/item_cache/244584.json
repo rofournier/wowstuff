@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Wrist",
+  "armor_type": "Mail",
+  "armor": 10,
+  "stats_text": "10 Armor\n+5 [Agility or Intellect]\n+8 Stamina\n+5 Random Stat 1\n+5 Random Stat 2",
+  "durability_text": "Durability 55 / 55",
+  "required_classes": null,
+  "required_level": 80,
+  "sell_price": "47 41 38"
+}

@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Two-Hand",
+  "armor_type": "Staff",
+  "armor": null,
+  "stats_text": "n\n20 - 28 Damage\nn\nSpeed\n3.60\nn\n(6.7 damage per second)\n+9 Agility\n+14 Stamina\n+12 Haste\n+6 Versatility",
+  "durability_text": "Durability 120 / 120",
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "102 69 60"
+}

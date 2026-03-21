@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": null,
+  "armor_type": null,
+  "armor": 5,
+  "stats_text": "5 Armor\n+5 [Agility or Strength or Intellect]\n+8 Stamina\n+7 Critical Strike\n+4 Versatility",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "42 57 14"
+}

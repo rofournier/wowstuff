@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Trinket",
+  "armor_type": null,
+  "armor": null,
+  "stats_text": "Unique-Equipped: Plume of Belo'ren (1)\n+9 [Agility or Strength]",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "49 83 73"
+}

@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Held In Off-hand",
+  "armor_type": null,
+  "armor": null,
+  "stats_text": "+14 Intellect\n+7 Stamina\n+5 Random Stat 1\n+5 Random Stat 2",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 80,
+  "sell_price": "203 65 32"
+}

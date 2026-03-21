@@ -1,0 +1,12 @@
+{
+  "item_level": 15,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Waist",
+  "armor_type": "Plate",
+  "armor": 10,
+  "stats_text": "10 Armor\n+3 [Strength or Intellect]\n+5 Stamina\n+3 Critical Strike\n+3 Haste",
+  "durability_text": "Durability 55 / 55",
+  "required_classes": null,
+  "required_level": 30,
+  "sell_price": "0 71 67"
+}

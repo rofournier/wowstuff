@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Legs",
+  "armor_type": "Plate",
+  "armor": 27,
+  "stats_text": "27 Armor\n+9 [Strength or Intellect]\n+14 Stamina\n+12 Critical Strike\n+6 Mastery",
+  "durability_text": null,
+  "required_classes": "Death Knight",
+  "required_level": 90,
+  "sell_price": "56 06 26"
+}

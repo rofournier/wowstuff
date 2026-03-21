@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Head",
+  "armor_type": "Plate",
+  "armor": 23,
+  "stats_text": "23 Armor\n+9 [Strength or Intellect]\n+14 Stamina\n+12 Haste\n+6 Mastery",
+  "durability_text": "Durability 100 / 100",
+  "required_classes": "Death Knight",
+  "required_level": 90,
+  "sell_price": "42 11 80"
+}

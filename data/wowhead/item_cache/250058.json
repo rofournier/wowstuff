@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Shoulder",
+  "armor_type": "Cloth",
+  "armor": 5,
+  "stats_text": "5 Armor\n+7 Intellect\n+10 Stamina\n+9 Haste\n+5 Versatility",
+  "durability_text": "Durability 100 / 100",
+  "required_classes": "Mage",
+  "required_level": 90,
+  "sell_price": "40 24 11"
+}

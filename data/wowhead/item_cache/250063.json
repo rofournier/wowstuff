@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Chest",
+  "armor_type": "Cloth",
+  "armor": 8,
+  "stats_text": "8 Armor\n+9 Intellect\n+14 Stamina\n+12 Critical Strike\n+6 Haste",
+  "durability_text": "Durability 165 / 165",
+  "required_classes": "Mage",
+  "required_level": 90,
+  "sell_price": "56 27 57"
+}

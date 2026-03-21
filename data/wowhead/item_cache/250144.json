@@ -1,0 +1,12 @@
+{
+  "item_level": 28,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Trinket",
+  "armor_type": null,
+  "armor": null,
+  "stats_text": "Unique-Equipped\n+7 [Agility or Intellect]",
+  "durability_text": null,
+  "required_classes": null,
+  "required_level": 78,
+  "sell_price": "34 85 97"
+}

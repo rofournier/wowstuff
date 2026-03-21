@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Wrist",
+  "armor_type": "Cloth",
+  "armor": 4,
+  "stats_text": "4 Armor\n+5 Intellect\n+8 Stamina\n+5 Random Stat 1\n+5 Random Stat 2",
+  "durability_text": "Durability 55 / 55",
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "51 87 89"
+}

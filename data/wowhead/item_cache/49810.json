@@ -1,0 +1,12 @@
+{
+  "item_level": 15,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Waist",
+  "armor_type": "Mail",
+  "armor": 7,
+  "stats_text": "7 Armor\n+3 [Agility or Intellect]\n+5 Stamina\n+3 Critical Strike\n+3 Haste",
+  "durability_text": "Durability 55 / 55",
+  "required_classes": null,
+  "required_level": 30,
+  "sell_price": "0 74 21"
+}

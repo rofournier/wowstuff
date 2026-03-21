@@ -1,0 +1,12 @@
+{
+  "item_level": 53,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Wrist",
+  "armor_type": "Leather",
+  "armor": 8,
+  "stats_text": "8 Armor\n+6 [Agility or Intellect]\n+9 Stamina\n+7 Haste\n+5 Mastery",
+  "durability_text": "Durability 55 / 55",
+  "required_classes": null,
+  "required_level": 58,
+  "sell_price": "21 70 25"
+}

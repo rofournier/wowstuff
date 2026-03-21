@@ -1,0 +1,12 @@
+{
+  "item_level": 28,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Shoulder",
+  "armor_type": "Cloth",
+  "armor": 4,
+  "stats_text": "4 Armor\n+5 Intellect\n+8 Stamina\n+4 Critical Strike\n+6 Mastery",
+  "durability_text": "Durability 85 / 85",
+  "required_classes": null,
+  "required_level": 78,
+  "sell_price": "30 11 10"
+}

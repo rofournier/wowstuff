@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Ranged",
+  "armor_type": "Bow",
+  "armor": null,
+  "stats_text": "n\n17 - 24 Damage\nn\nSpeed\n3.00\nn\n(6.8 damage per second)\n+9 Agility\n+14 Stamina\n+13 Critical Strike\n+5 Haste",
+  "durability_text": "Durability 120 / 120",
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "99 00 00"
+}

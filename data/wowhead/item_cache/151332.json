@@ -1,0 +1,12 @@
+{
+  "item_level": 17,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Hands",
+  "armor_type": "Plate",
+  "armor": 11,
+  "stats_text": "11 Armor\n+4 [Strength or Intellect]\n+6 Stamina\n+4 Haste\n+3 Versatility",
+  "durability_text": "Durability 55 / 55",
+  "required_classes": null,
+  "required_level": null,
+  "sell_price": null
+}

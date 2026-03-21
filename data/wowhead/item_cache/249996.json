@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Legs",
+  "armor_type": "Mail",
+  "armor": 18,
+  "stats_text": "18 Armor\n+9 [Agility or Intellect]\n+14 Stamina\n+6 Haste\n+13 Mastery",
+  "durability_text": null,
+  "required_classes": "Evoker",
+  "required_level": 90,
+  "sell_price": "53 36 46"
+}

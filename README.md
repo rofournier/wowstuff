@@ -32,6 +32,30 @@ Variables d’environnement :
 | `DATABASE_URL` | `sqlite:///data/bis.sqlite3` | URL SQLAlchemy (hors Docker : chemin relatif au répertoire de lancement) |
 | `BIS_DATA_ROOT` | `data/wowhead/bis` | Racine des JSON pour l’import |
 | `CORS_ORIGINS` | `*` | Origines autorisées pour le front (ex. `https://xxx.surge.sh` ou liste séparée par des virgules) |
+| `WOWHEAD_USER_AGENT` | *(Chrome Windows récent)* | Surcharge l’User-Agent des requêtes vers Wowhead. |
+| `WOWHEAD_COOKIE` | *(vide)* | En-tête `Cookie` brut (ex. session exportée depuis le navigateur si Wowhead renvoie **403**). |
+| `WOWHEAD_ACCEPT_LANGUAGE` | `en-US,en;q=0.9` | En-tête `Accept-Language`. |
+| `WOWHEAD_HTTP_BACKEND` | `auto` | `auto` utilise **curl_cffi** (empreinte TLS Chrome) si installé ; `requests` force l’ancien client HTTP. |
+| `WOWHEAD_IMPERSONATE` | `chrome131` | Profil `impersonate` pour curl_cffi (voir doc du paquet si tu dois changer). |
+| `WOWHEAD_PROXY` | *(vide)* | Proxy HTTP(S) pour toutes les requêtes scrape (ex. IP résidentielle), ex. `http://user:pass@host:8888`. |
+
+Le scraper utilise par défaut **`curl-cffi`** (dépendance dans `requirements.txt`) : même User-Agent qu’un navigateur ne suffit pas toujours ; il faut aussi la **signature TLS** de Chrome, ce que fait curl_cffi. Sur le VPS : `pip install -r requirements.txt -r requirements-api.txt` puis relance `./scripts/deploy.sh`.
+
+#### Scrape qui échoue encore avec HTTP 403
+
+Si **curl_cffi** est installé et que tu as quand même **403**, c’est souvent un **blocage par IP** (datacenter) : ni User-Agent ni TLS ne suffisent.
+
+1. **`WOWHEAD_PROXY`** : proxy résidentiel / autre IP.
+2. **VPN** ou **autre réseau** (4G, etc.).
+3. **`WOWHEAD_COOKIE`** : cookie de session navigateur (voir ci-dessous).
+4. **`SKIP_SCRAPE=1`** + JSON copiés depuis une machine où le scrape retourne 200.
+
+Cookie (expiration possible) :
+
+```bash
+export WOWHEAD_COOKIE='paste=ici'
+python -m scrapers.wowhead.bis.scrape_wowhead_bis --class-slug monk --out-dir data/wowhead/bis
+```
 
 ## Interface web (showcase)
 
@@ -86,6 +110,24 @@ Les slugs utilisent des **tirets** (`death-knight`). Le rôle dans l’URL est `
 ```
 
 Enchaîne : `docker compose down` → scrape `--all-classes` → sauvegarde `bis.sqlite3` → `alembic upgrade head` → import → `docker compose build --no-cache` → `up --force-recreate`.
+
+### Déploiement sans scrape (VPS / Wowhead inaccessible)
+
+Wowhead peut **refuser ou bloquer** les requêtes depuis des IP de datacenter (erreur du type `Failed to fetch https://www.wowhead.com/...`). Ce n’est pas forcément un souci DNS/firewall sur le VPS.
+
+- **Option A** — scraper sur ta machine locale (où ça marche), puis copier les JSON sur le VPS :
+  ```bash
+  rsync -avz ./data/wowhead/bis/ user@vps:~/wowstuff/data/wowhead/bis/
+  ```
+  Puis sur le VPS :
+  ```bash
+  SKIP_SCRAPE=1 ./scripts/deploy.sh
+  # ou
+  ./scripts/deploy.sh --skip-scrape
+  ```
+  Il faut un `data/wowhead/bis/index.json` existant.
+
+- **Option B** — sans one-shot : migrations + import + Docker (voir ci-dessous).
 
 Pour **ne pas** re-scraper : lance manuellement migrations + import puis `docker compose up -d --build`.
 

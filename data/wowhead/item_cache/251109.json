@@ -1,0 +1,12 @@
+{
+  "item_level": 28,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Head",
+  "armor_type": "Leather",
+  "armor": 8,
+  "stats_text": "8 Armor\n+7 [Agility or Intellect]\n+11 Stamina\n+6 Critical Strike\n+9 Mastery",
+  "durability_text": "Durability 85 / 85",
+  "required_classes": null,
+  "required_level": 78,
+  "sell_price": "28 37 21"
+}

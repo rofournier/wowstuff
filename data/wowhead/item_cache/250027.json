@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Chest",
+  "armor_type": "Leather",
+  "armor": 14,
+  "stats_text": "14 Armor\n+9 [Agility or Intellect]\n+14 Stamina\n+12 Critical Strike\n+6 Mastery",
+  "durability_text": "Durability 165 / 165",
+  "required_classes": "Druid",
+  "required_level": 90,
+  "sell_price": "55 62 50"
+}

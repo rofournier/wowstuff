@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Two-Hand",
+  "armor_type": "Mace",
+  "armor": null,
+  "stats_text": "n\n21 - 28 Damage\nn\nSpeed\n3.60\nn\n(6.8 damage per second)\n+9 Strength\n+14 Stamina\n+5 Critical Strike\n+13 Mastery",
+  "durability_text": "Durability 120 / 120",
+  "required_classes": null,
+  "required_level": 90,
+  "sell_price": "102 32 54"
+}

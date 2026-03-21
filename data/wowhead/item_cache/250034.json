@@ -1,0 +1,12 @@
+{
+  "item_level": 44,
+  "bind_text": "Binds when picked up",
+  "inventory_slot": "Hands",
+  "armor_type": "Leather",
+  "armor": 8,
+  "stats_text": "8 Armor\n+7 [Agility or Intellect]\n+10 Stamina\n+9 Critical Strike\n+5 Haste",
+  "durability_text": null,
+  "required_classes": "Demon Hunter",
+  "required_level": 90,
+  "sell_price": "29 44 38"
+}
