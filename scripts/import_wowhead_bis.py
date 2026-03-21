@@ -29,8 +29,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import database_url
-from app.db.session import SessionLocal
-from app.models import BisItem, BisVariant, Build, Role, Spec, WowClass
+from app.models import Base, BisItem, BisVariant, Build, Role, Spec, WowClass
 
 
 def run_migrations() -> None:
@@ -48,6 +47,24 @@ def run_migrations() -> None:
     cfg = Config(str(ini))
     cfg.set_main_option("sqlalchemy.url", database_url())
     command.upgrade(cfg, "head")
+
+
+def ensure_schema(*, skip_migrations: bool) -> None:
+    """
+    1) Alembic upgrade (sauf si skip)
+    2) create_all sur le **même** engine que l'app — évite les écarts où Alembic
+       écrit un fichier SQLite et l'engine importé trop tôt en utilisait un autre.
+    """
+    if not skip_migrations:
+        print("==> alembic upgrade head", file=sys.stderr)
+        run_migrations()
+
+    # Import engine **après** les migrations pour que DATABASE_URL soit cohérent
+    # et qu'un seul fichier SQLite soit utilisé.
+    from app.db.session import engine
+
+    Base.metadata.create_all(bind=engine)
+    print(f"==> tables OK ({database_url()})", file=sys.stderr)
 
 
 def _title_case_slug(slug: str) -> str:
@@ -197,9 +214,9 @@ def main() -> int:
     print(f"DATABASE_URL={database_url()}", file=sys.stderr)
     print(f"BIS_DATA_ROOT={data_root}", file=sys.stderr)
 
-    if not args.skip_migrations:
-        print("==> alembic upgrade head", file=sys.stderr)
-        run_migrations()
+    ensure_schema(skip_migrations=args.skip_migrations)
+
+    from app.db.session import SessionLocal
 
     session = SessionLocal()
     try:
