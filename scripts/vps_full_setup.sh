@@ -12,6 +12,9 @@
 #   SKIP_SCRAPE=1          — ne fait que build + import + up (JSON déjà présents dans data/wowhead/bis/)
 #   SLEEP_S=1.5            — délai entre requêtes scrape (défaut 1.0)
 #   USE_SYSTEM_PYTHON=1    — pas de venv : pip install --user (si python3-venv indisponible)
+#
+# Si "Permission denied" sur data/ : Docker a souvent créé ./data en root. Corriger :
+#   sudo chown -R "$USER:$USER" data
 
 set -euo pipefail
 
@@ -65,7 +68,31 @@ else
   PY=".venv/bin/python"
 fi
 
+ensure_data_writable() {
+  mkdir -p "$OUT_DIR"
+  local testfile="$OUT_DIR/.write_test_$$"
+  if ! touch "$testfile" 2>/dev/null; then
+    _fail_data_perms
+  fi
+  rm -f "$testfile"
+  # Sous-dossiers créés par Docker (root) : le scrape ne peut pas écrire dedans
+  if find "$OUT_DIR" -mindepth 1 -not -writable 2>/dev/null | grep -q .; then
+    _fail_data_perms
+  fi
+}
+
+_fail_data_perms() {
+  echo "" >&2
+  echo "Impossible d'écrire sous : $OUT_DIR" >&2
+  echo "Cause fréquente : le volume Docker ./data contient des fichiers root (conteneur)." >&2
+  echo "Corrige les droits puis relance :" >&2
+  echo "  sudo chown -R \"\$USER:\$USER\" \"$ROOT/data\"" >&2
+  echo "" >&2
+  exit 1
+}
+
 if [[ "${SKIP_SCRAPE:-0}" != "1" ]]; then
+  ensure_data_writable
   echo "==> Scrape Wowhead (toutes les classes) → $OUT_DIR"
   echo "    (peut prendre plusieurs minutes)"
   "$PY" -m scrapers.wowhead.bis.scrape_wowhead_bis \

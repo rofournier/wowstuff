@@ -90,6 +90,12 @@ rm -rf .venv   # si une création de venv a échoué avant
 USE_SYSTEM_PYTHON=1 ./scripts/vps_full_setup.sh
 ```
 
+Si le scrape échoue avec **`Permission denied`** sur `data/wowhead/bis/...` : le volume `./data` a souvent été rempli par Docker en **root**. Corriger une fois :
+
+```bash
+sudo chown -R "$USER:$USER" data
+```
+
 ### Import manuel seulement
 
 ```bash
